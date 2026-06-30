@@ -1,0 +1,3 @@
+-- DropIndex
+-- Commented out because index may not exist
+-- DROP INDEX "idx_employee_details_created_by";

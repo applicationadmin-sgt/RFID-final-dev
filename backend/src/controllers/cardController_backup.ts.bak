@@ -1,0 +1,831 @@
+import { Request, Response } from 'express'
+import { PrismaClient } from '@prisma/client'
+
+const prisma = new PrismaClient()
+
+export class CardController {
+  // Get user's card details
+  static async getMyCard(req: Request, res: Response) {
+    try {
+      const userId = (req as any).user.id
+      const userRole = (req as any).user.role
+
+      // Temporary response to test the route
+      return res.json({
+        success: true,
+        data: {
+          card: {
+            id: 'temp-card-id',
+            cardHolderType: userRole,
+            rfidUid: 'TEMP12345',
+            issuedAt: new Date().toISOString(),
+            expiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString(),
+            status: 'active',
+            holderInfo: {
+              name: 'Test User',
+              registrationNo: userRole === 'student' ? 'TEST123' : undefined,
+              empId: userRole !== 'student' ? 'EMP123' : undefined,
+              email: 'test@sgt.edu',
+              phone: '+91 98765 43210',
+              program: userRole === 'student' ? 'Computer Science' : undefined,
+              department: 'Computer Science & Engineering',
+              faculty: 'Faculty of Engineering & Technology',
+              section: userRole === 'student' ? 'CSE-A' : undefined,
+              batch: userRole === 'student' ? '2024' : undefined,
+              designation: userRole !== 'student' ? 'Assistant Professor' : undefined,
+              joinDate: userRole !== 'student' ? '2023-07-01' : undefined,
+              validTill: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]
+            }
+          }
+        },
+        message: 'Card data retrieved successfully (temporary data)'
+      })
+
+      // TODO: Implement actual database logic once Prisma models are working
+      // Find the user's card based on role
+      let card
+      if (userRole === 'student') {
+        const student = await prisma.studentDetails.findFirst({
+          where: { userLoginId: userId },
+          include: {
+            cards: {
+              where: { status: 'active' },
+              orderBy: { issuedAt: 'desc' },
+              take: 1
+            },
+            section: {
+              include: {
+                program: {
+                  include: {
+                    department: {
+                      include: {
+                        faculty: true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        })
+        
+        if (student && student.cards.length > 0) {
+          card = {
+            ...student.cards[0],
+            holderInfo: {
+              name: `${student.firstName} ${student.lastName || ''}`.trim(),
+              registrationNo: student.registrationNo,
+              email: student.email,
+              phone: student.phone,
+              program: student.section?.program?.programName,
+              department: student.section?.program?.department?.departmentName,
+              faculty: student.section?.program?.department?.faculty?.facultyName,
+              section: student.section?.sectionName,
+              batch: student.section?.batchYear,
+              validTill: student.cards[0].expiresAt
+            }
+          }
+        }
+      } else if (userRole === 'faculty' || userRole === 'staff') {
+        const employee = await prisma.employeeDetails.findFirst({
+          where: { userLoginId: userId },
+          include: {
+            cards: {
+              where: { status: 'active' },
+              orderBy: { issuedAt: 'desc' },
+              take: 1
+            },
+            department: {
+              include: {
+                faculty: true
+              }
+            }
+          }
+        })
+        
+        if (employee && employee.cards.length > 0) {
+          card = {
+            ...employee.cards[0],
+            holderInfo: {
+              name: `${employee.firstName} ${employee.lastName || ''}`.trim(),
+              empId: employee.empId,
+              designation: employee.designation,
+              department: employee.department?.departmentName,
+              faculty: employee.department?.faculty?.facultyName,
+              joinDate: employee.joinDate,
+              validTill: employee.cards[0].expiresAt
+            }
+          }
+        }
+      }
+
+      if (!card) {
+        return res.status(404).json({ 
+          success: false, 
+          error: 'No active card found for this user' 
+        })
+      }
+
+      res.json({ 
+        success: true, 
+        data: { card }
+      })
+    } catch (error) {
+      console.error('Error fetching user card:', error)
+      res.status(500).json({ 
+        success: false, 
+        error: 'Internal server error' 
+      })
+    }
+  }
+
+  // Create a reissue request
+  static async createReissueRequest(req: Request, res: Response) {
+    try {
+      return res.json({
+        success: true,
+        message: 'Reissue request created successfully (temporary implementation)',
+        data: {
+          requestId: 'temp-request-id',
+          status: 'pending'
+        }
+      })
+    } catch (error) {
+      console.error('Error creating reissue request:', error)
+      return res.status(500).json({
+        success: false,
+        error: 'Failed to create reissue request'
+      })
+    }
+  }
+
+  // Create a detail update request  
+  static async createDetailUpdateRequest(req: Request, res: Response) {
+    try {
+      return res.json({
+        success: true,
+        message: 'Detail update request created successfully (temporary implementation)',
+        data: {
+          requestId: 'temp-update-id',
+          status: 'pending'
+        }
+      })
+    } catch (error) {
+      console.error('Error creating detail update request:', error)
+      return res.status(500).json({
+        success: false,
+        error: 'Failed to create detail update request'
+      })
+    }
+  }
+
+  // Get request history
+  static async getRequestHistory(req: Request, res: Response) {
+    try {
+      return res.json({
+        success: true,
+        data: {
+          requests: [],
+          pagination: {
+            total: 0,
+            page: 1,
+            limit: 10,
+            pages: 0
+          }
+        },
+        message: 'Request history retrieved successfully (temporary implementation)'
+      })
+    } catch (error) {
+      console.error('Error getting request history:', error)
+      return res.status(500).json({
+        success: false,
+        error: 'Failed to get request history'
+      })
+    }
+  }
+
+  // Get pending requests (for admins)
+  static async getPendingRequests(req: Request, res: Response) {
+    try {
+      return res.json({
+        success: true,
+        data: {
+          requests: [],
+          pagination: {
+            total: 0,
+            page: 1,
+            limit: 10,
+            pages: 0
+          }
+        },
+        message: 'Pending requests retrieved successfully (temporary implementation)'
+      })
+    } catch (error) {
+      console.error('Error getting pending requests:', error)
+      return res.status(500).json({
+        success: false,
+        error: 'Failed to get pending requests'
+      })
+    }
+  }
+
+  // Approve reissue request
+  static async approveReissueRequest(req: Request, res: Response) {
+    try {
+      return res.json({
+        success: true,
+        message: 'Reissue request approved successfully (temporary implementation)'
+      })
+    } catch (error) {
+      console.error('Error approving reissue request:', error)
+      return res.status(500).json({
+        success: false,
+        error: 'Failed to approve reissue request'
+      })
+    }
+  }
+
+  // Reject reissue request
+  static async rejectReissueRequest(req: Request, res: Response) {
+    try {
+      return res.json({
+        success: true,
+        message: 'Reissue request rejected successfully (temporary implementation)'
+      })
+    } catch (error) {
+      console.error('Error rejecting reissue request:', error)
+      return res.status(500).json({
+        success: false,
+        error: 'Failed to reject reissue request'
+      })
+    }
+  }
+
+  // Approve detail update request
+  static async approveDetailUpdateRequest(req: Request, res: Response) {
+    try {
+      return res.json({
+        success: true,
+        message: 'Detail update request approved successfully (temporary implementation)'
+      })
+    } catch (error) {
+      console.error('Error approving detail update request:', error)
+      return res.status(500).json({
+        success: false,
+        error: 'Failed to approve detail update request'
+      })
+    }
+  }
+
+  // Reject detail update request
+  static async rejectDetailUpdateRequest(req: Request, res: Response) {
+    try {
+      return res.json({
+        success: true,
+        message: 'Detail update request rejected successfully (temporary implementation)'
+      })
+    } catch (error) {
+      console.error('Error rejecting detail update request:', error)
+      return res.status(500).json({
+        success: false,
+        error: 'Failed to reject detail update request'
+      })
+    }
+  }
+
+  // ORIGINAL CODE COMMENTED OUT - TO BE RESTORED AFTER PRISMA FIXES
+  /*
+  // Create a reissue request - ORIGINAL
+  static async createReissueRequestOriginal(req: Request, res: Response) {
+    try {
+      const userId = (req as any).user.id
+      const userRole = (req as any).user.role
+      const { reason, reasonCode, description, proofFile } = req.body
+
+      // Define payment rules based on reason
+      const paymentRules = {
+        'broken': { isPaid: true, amount: 100 },
+        'lost': { isPaid: true, amount: 100 },
+        'faded': { isPaid: false, amount: 0 },
+        'info_update': { isPaid: true, amount: 50 },
+        'designation_change': { isPaid: false, amount: 0 },
+        'validity_expired': { isPaid: true, amount: 100 }
+      }
+
+      const paymentInfo = paymentRules[reasonCode as keyof typeof paymentRules] || { isPaid: true, amount: 100 }
+
+      // Find user's current card and determine card holder type
+      let cardHolderType = 'student'
+      let holderRecord
+      let currentCardId = null
+
+      if (userRole === 'student') {
+        holderRecord = await prisma.studentDetails.findFirst({
+          where: { userLoginId: userId },
+          include: {
+            cards: {
+              where: { status: 'active' },
+              orderBy: { issuedAt: 'desc' },
+              take: 1
+            }
+          }
+        })
+        cardHolderType = 'student'
+      } else if (userRole === 'faculty') {
+        cardHolderType = 'faculty'
+        holderRecord = await prisma.employeeDetails.findFirst({
+          where: { userLoginId: userId },
+          include: {
+            cards: {
+              where: { status: 'active' },
+              orderBy: { issuedAt: 'desc' },
+              take: 1
+            }
+          }
+        })
+      } else if (userRole === 'staff') {
+        cardHolderType = 'staff'
+        holderRecord = await prisma.employeeDetails.findFirst({
+          where: { userLoginId: userId },
+          include: {
+            cards: {
+              where: { status: 'active' },
+              orderBy: { issuedAt: 'desc' },
+              take: 1
+            }
+          }
+        })
+      }
+
+      if (!holderRecord) {
+        return res.status(404).json({ 
+          success: false, 
+          error: 'User record not found' 
+        })
+      }
+
+      currentCardId = holderRecord.cards.length > 0 ? holderRecord.cards[0].id : null
+
+      // Create reissue request
+      const requestData: any = {
+        cardHolderType,
+        reason: description || reason,
+        reasonCode,
+        isPaid: paymentInfo.isPaid,
+        paymentAmount: paymentInfo.amount,
+        paymentStatus: paymentInfo.isPaid ? 'pending' : 'not_required',
+        oldCardId: currentCardId,
+        requestedById: userId,
+        status: 'pending'
+      }
+
+      if (cardHolderType === 'student') {
+        requestData.studentId = holderRecord.id
+      } else {
+        requestData.employeeId = holderRecord.id
+      }
+
+      if (proofFile) {
+        // In a real implementation, you'd upload the file to S3 and store the key
+        requestData.proofS3Key = `reissue-proofs/${userId}/${Date.now()}-${proofFile.originalname}`
+        requestData.proofFileName = proofFile.originalname
+      }
+
+      const reissueRequest = await prisma.reissueRequest.create({
+        data: requestData,
+        include: {
+          requestedBy: {
+            select: { uid: true, email: true }
+          }
+        }
+      })
+
+      res.json({ 
+        success: true, 
+        data: { request: reissueRequest },
+        message: 'Reissue request created successfully'
+      })
+    } catch (error) {
+      console.error('Error creating reissue request:', error)
+      res.status(500).json({ 
+        success: false, 
+        error: 'Internal server error' 
+      })
+    }
+  }
+
+  // Create detail update request
+  static async createDetailUpdateRequest(req: Request, res: Response) {
+    try {
+      const userId = (req as any).user.id
+      const userRole = (req as any).user.role
+      const { updateType, newData, oldData, newPhoto } = req.body
+
+      // Find user's record and current card
+      let cardHolderType = 'student'
+      let holderRecord
+      let currentCardId = null
+
+      if (userRole === 'student') {
+        holderRecord = await prisma.studentDetails.findFirst({
+          where: { userLoginId: userId },
+          include: {
+            cards: {
+              where: { status: 'active' },
+              orderBy: { issuedAt: 'desc' },
+              take: 1
+            }
+          }
+        })
+        cardHolderType = 'student'
+      } else if (userRole === 'faculty' || userRole === 'staff') {
+        cardHolderType = userRole
+        holderRecord = await prisma.employeeDetails.findFirst({
+          where: { userLoginId: userId },
+          include: {
+            cards: {
+              where: { status: 'active' },
+              orderBy: { issuedAt: 'desc' },
+              take: 1
+            }
+          }
+        })
+      }
+
+      if (!holderRecord) {
+        return res.status(404).json({ 
+          success: false, 
+          error: 'User record not found' 
+        })
+      }
+
+      currentCardId = holderRecord.cards.length > 0 ? holderRecord.cards[0].id : null
+
+      // Create detail update request
+      const requestData: any = {
+        cardHolderType,
+        updateType,
+        oldData: oldData || {},
+        newData: newData || {},
+        cardId: currentCardId,
+        requestedById: userId,
+        requiresApproval: true, // All updates require approval
+        status: 'pending'
+      }
+
+      if (cardHolderType === 'student') {
+        requestData.studentId = holderRecord.id
+      } else {
+        requestData.employeeId = holderRecord.id
+      }
+
+      if (newPhoto) {
+        // In a real implementation, you'd upload the photo to S3 and store the key
+        requestData.newPhotoS3Key = `detail-update-photos/${userId}/${Date.now()}-${newPhoto.originalname}`
+        requestData.newPhotoFileName = newPhoto.originalname
+      }
+
+      const updateRequest = await prisma.detailUpdateRequest.create({
+        data: requestData,
+        include: {
+          requestedBy: {
+            select: { uid: true, email: true }
+          }
+        }
+      })
+
+      res.json({ 
+        success: true, 
+        data: { request: updateRequest },
+        message: 'Detail update request created successfully'
+      })
+    } catch (error) {
+      console.error('Error creating detail update request:', error)
+      res.status(500).json({ 
+        success: false, 
+        error: 'Internal server error' 
+      })
+    }
+  }
+
+  // Get user's request history
+  static async getRequestHistory(req: Request, res: Response) {
+    try {
+      const userId = (req as any).user.id
+      const userRole = (req as any).user.role
+      const { page = 1, limit = 10 } = req.query
+
+      const offset = (Number(page) - 1) * Number(limit)
+
+      // Find user's records
+      let holderRecord
+      if (userRole === 'student') {
+        holderRecord = await prisma.studentDetails.findFirst({
+          where: { userLoginId: userId }
+        })
+      } else {
+        holderRecord = await prisma.employeeDetails.findFirst({
+          where: { userLoginId: userId }
+        })
+      }
+
+      if (!holderRecord) {
+        return res.status(404).json({ 
+          success: false, 
+          error: 'User record not found' 
+        })
+      }
+
+      // Get reissue requests
+      const reissueWhere = userRole === 'student' 
+        ? { studentId: holderRecord.id }
+        : { employeeId: holderRecord.id }
+        
+      // Detail update requests use the same where condition
+      const detailWhere = reissueWhere
+
+      const [reissueRequests, totalReissue] = await Promise.all([
+        prisma.reissueRequest.findMany({
+          where: reissueWhere,
+          include: {
+            requestedBy: { select: { uid: true, email: true } },
+            approvedBy: { select: { uid: true, email: true } },
+            rejectedBy: { select: { uid: true, email: true } }
+          },
+          orderBy: { createdAt: 'desc' },
+          skip: offset,
+          take: Number(limit)
+        }),
+        prisma.reissueRequest.count({ where: reissueWhere })
+      ])
+
+      // Get detail update requests
+      const [detailRequests, totalDetail] = await Promise.all([
+        prisma.detailUpdateRequest.findMany({
+          where: detailWhere,
+          include: {
+            requestedBy: { select: { uid: true, email: true } },
+            approvedBy: { select: { uid: true, email: true } },
+            rejectedBy: { select: { uid: true, email: true } }
+          },
+          orderBy: { createdAt: 'desc' },
+          skip: offset,
+          take: Number(limit)
+        }),
+        prisma.detailUpdateRequest.count({ where: detailWhere })
+      ])
+
+      // Combine and sort all requests
+      const allRequests = [
+        ...reissueRequests.map(req => ({ ...req, requestType: 'reissue' })),
+        ...detailRequests.map(req => ({ ...req, requestType: 'detail_update' }))
+      ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+
+      const totalRequests = totalReissue + totalDetail
+
+      res.json({
+        success: true,
+        data: {
+          requests: allRequests,
+          pagination: {
+            page: Number(page),
+            limit: Number(limit),
+            total: totalRequests,
+            totalPages: Math.ceil(totalRequests / Number(limit))
+          }
+        }
+      })
+    } catch (error) {
+      console.error('Error fetching request history:', error)
+      res.status(500).json({ 
+        success: false, 
+        error: 'Internal server error' 
+      })
+    }
+  }
+
+  // Approve reissue request (for approvers)
+  static async approveReissueRequest(req: Request, res: Response) {
+    try {
+      const { requestId } = req.params
+      const userId = (req as any).user.id
+      const { comments } = req.body
+
+      const request = await prisma.reissueRequest.update({
+        where: { id: requestId },
+        data: {
+          status: 'approved',
+          approvedById: userId,
+          approvedAt: new Date(),
+          rejectionReason: comments
+        },
+        include: {
+          requestedBy: { select: { uid: true, email: true } },
+          approvedBy: { select: { uid: true, email: true } }
+        }
+      })
+
+      res.json({
+        success: true,
+        data: { request },
+        message: 'Reissue request approved successfully'
+      })
+    } catch (error) {
+      console.error('Error approving reissue request:', error)
+      res.status(500).json({ 
+        success: false, 
+        error: 'Internal server error' 
+      })
+    }
+  }
+
+  // Reject reissue request (for approvers)
+  static async rejectReissueRequest(req: Request, res: Response) {
+    try {
+      const { requestId } = req.params
+      const userId = (req as any).user.id
+      const { reason } = req.body
+
+      if (!reason || !reason.trim()) {
+        return res.status(400).json({
+          success: false,
+          error: 'Rejection reason is required'
+        })
+      }
+
+      const request = await prisma.reissueRequest.update({
+        where: { id: requestId },
+        data: {
+          status: 'rejected',
+          rejectedById: userId,
+          rejectedAt: new Date(),
+          rejectionReason: reason
+        },
+        include: {
+          requestedBy: { select: { uid: true, email: true } },
+          rejectedBy: { select: { uid: true, email: true } }
+        }
+      })
+
+      res.json({
+        success: true,
+        data: { request },
+        message: 'Reissue request rejected successfully'
+      })
+    } catch (error) {
+      console.error('Error rejecting reissue request:', error)
+      res.status(500).json({ 
+        success: false, 
+        error: 'Internal server error' 
+      })
+    }
+  }
+
+  // Approve detail update request (for approvers)
+  static async approveDetailUpdateRequest(req: Request, res: Response) {
+    try {
+      const { requestId } = req.params
+      const userId = (req as any).user.id
+      const { comments } = req.body
+
+      const request = await prisma.detailUpdateRequest.update({
+        where: { id: requestId },
+        data: {
+          status: 'approved',
+          approvedById: userId,
+          approvedAt: new Date(),
+          rejectionReason: comments
+        },
+        include: {
+          requestedBy: { select: { uid: true, email: true } },
+          approvedBy: { select: { uid: true, email: true } }
+        }
+      })
+
+      res.json({
+        success: true,
+        data: { request },
+        message: 'Detail update request approved successfully'
+      })
+    } catch (error) {
+      console.error('Error approving detail update request:', error)
+      res.status(500).json({ 
+        success: false, 
+        error: 'Internal server error' 
+      })
+    }
+  }
+
+  // Reject detail update request (for approvers)
+  static async rejectDetailUpdateRequest(req: Request, res: Response) {
+    try {
+      const { requestId } = req.params
+      const userId = (req as any).user.id
+      const { reason } = req.body
+
+      if (!reason || !reason.trim()) {
+        return res.status(400).json({
+          success: false,
+          error: 'Rejection reason is required'
+        })
+      }
+
+      const request = await prisma.detailUpdateRequest.update({
+        where: { id: requestId },
+        data: {
+          status: 'rejected',
+          rejectedById: userId,
+          rejectedAt: new Date(),
+          rejectionReason: reason
+        },
+        include: {
+          requestedBy: { select: { uid: true, email: true } },
+          rejectedBy: { select: { uid: true, email: true } }
+        }
+      })
+
+      res.json({
+        success: true,
+        data: { request },
+        message: 'Detail update request rejected successfully'
+      })
+    } catch (error) {
+      console.error('Error rejecting detail update request:', error)
+      res.status(500).json({ 
+        success: false, 
+        error: 'Internal server error' 
+      })
+    }
+  }
+
+  // Get pending requests for approvers
+  static async getPendingRequests(req: Request, res: Response) {
+    try {
+      const { type, page = 1, limit = 10 } = req.query
+      const offset = (Number(page) - 1) * Number(limit)
+
+      let requests: any[] = []
+      let total = 0
+
+      if (type === 'reissue' || !type) {
+        const [reissueRequests, reissueTotal] = await Promise.all([
+          prisma.reissueRequest.findMany({
+            where: { status: 'pending' },
+            include: {
+              requestedBy: { select: { uid: true, email: true } },
+              student: { select: { firstName: true, lastName: true, registrationNo: true } },
+              employee: { select: { firstName: true, lastName: true, empId: true } }
+            },
+            orderBy: { createdAt: 'desc' },
+            skip: offset,
+            take: Number(limit)
+          }),
+          prisma.reissueRequest.count({ where: { status: 'pending' } })
+        ])
+        requests = [...requests, ...reissueRequests.map((req: any) => ({ ...req, requestType: 'reissue' }))]
+        total += reissueTotal
+      }
+
+      if (type === 'detail_update' || !type) {
+        const [detailRequests, detailTotal] = await Promise.all([
+          prisma.detailUpdateRequest.findMany({
+            where: { status: 'pending' },
+            include: {
+              requestedBy: { select: { uid: true, email: true } },
+              student: { select: { firstName: true, lastName: true, registrationNo: true } },
+              employee: { select: { firstName: true, lastName: true, empId: true } }
+            },
+            orderBy: { createdAt: 'desc' },
+            skip: offset,
+            take: Number(limit)
+          }),
+          prisma.detailUpdateRequest.count({ where: { status: 'pending' } })
+        ])
+        requests = [...requests, ...detailRequests.map((req: any) => ({ ...req, requestType: 'detail_update' }))]
+        total += detailTotal
+      }
+
+      // Sort combined requests by creation date
+      requests.sort((a: any, b: any) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+
+      res.json({
+        success: true,
+        data: {
+          requests,
+          pagination: {
+            page: Number(page),
+            limit: Number(limit),
+            total,
+            totalPages: Math.ceil(total / Number(limit))
+          }
+        }
+      })
+    } catch (error) {
+      console.error('Error fetching pending requests:', error)
+      res.status(500).json({ 
+        success: false, 
+        error: 'Internal server error' 
+      })
+    }
+  }
+}

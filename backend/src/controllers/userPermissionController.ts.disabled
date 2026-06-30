@@ -1,0 +1,519 @@
+import { Request, Response } from 'express';
+import { PrismaClient } from '@prisma/client';
+import { AuthenticatedRequest } from '../middlewares/auth';
+import { requireSuperadmin } from '../middlewares/permissions';
+import { createError } from '../middlewares/errorHandler';
+
+const prisma = new PrismaClient();
+
+export class UserPermissionController {
+  /**
+   * Get user's departments and permissions
+   */
+  // Protect this route for superadmin only
+  async getUserPermissions(req: AuthenticatedRequest, res: Response) {
+    try {
+      const { userId } = req.params;
+
+      const userDepartments = await prisma.userDepartment.findMany({
+        where: { 
+          userId,
+          isActive: true 
+        },
+        include: {
+          department: {
+            include: {
+              permissions: true
+            }
+          },
+          permissions: {
+            include: {
+              departmentPermission: true
+            }
+          }
+        }
+      });
+
+      res.json({
+        success: true,
+        data: userDepartments
+      });
+    } catch (error) {
+      console.error('Error fetching user permissions:', error);
+      res.status(500).json({
+        success: false,
+        error: 'Failed to fetch user permissions'
+      });
+    }
+  }
+
+  /**
+   * Assign user to department
+   */
+  // Protect this route for superadmin only
+  async assignUserToDepartment(req: AuthenticatedRequest, res: Response) {
+    try {
+      const { userId } = req.params;
+      const { departmentId } = req.body;
+
+      // Validation
+      if (!departmentId) {
+        return res.status(400).json({
+          success: false,
+          error: 'Department ID is required'
+        });
+      }
+
+      // Check if user exists
+      const user = await prisma.userLogin.findUnique({
+        where: { id: userId }
+      });
+
+      if (!user) {
+        return res.status(404).json({
+          success: false,
+          error: 'User not found'
+        });
+      }
+
+      // Check if department exists
+      const department = await prisma.department.findUnique({
+        where: { id: departmentId },
+        include: {
+          permissions: true
+        }
+      });
+
+      if (!department) {
+        return res.status(404).json({
+          success: false,
+          error: 'Department not found'
+        });
+      }
+
+      // Check if user is already assigned to this department
+      const existingAssignment = await prisma.userDepartment.findUnique({
+        where: {
+          userId_departmentId: {
+            userId,
+            departmentId
+          }
+        }
+      });
+
+      if (existingAssignment) {
+        return res.status(400).json({
+          success: false,
+          error: 'User is already assigned to this department'
+        });
+      }
+
+      // Assign user to department
+      const userDepartment = await prisma.userDepartment.create({
+        data: {
+          userId,
+          departmentId,
+          isActive: true
+        }
+      });
+
+      // Create default permissions (all denied initially)
+      if (department.permissions.length > 0) {
+        await prisma.userPermission.createMany({
+          data: department.permissions.map(permission => ({
+            userDepartmentId: userDepartment.id,
+            departmentPermissionId: permission.id,
+            isGranted: false
+          }))
+        });
+      }
+
+      // Fetch the complete assignment with permissions
+      const completeAssignment = await prisma.userDepartment.findUnique({
+        where: { id: userDepartment.id },
+        include: {
+          department: true,
+          permissions: {
+            include: {
+              departmentPermission: true
+            }
+          }
+        }
+      });
+
+      res.status(201).json({
+        success: true,
+        data: completeAssignment,
+        message: 'User assigned to department successfully'
+      });
+    } catch (error) {
+      console.error('Error assigning user to department:', error);
+      res.status(500).json({
+        success: false,
+        error: 'Failed to assign user to department'
+      });
+    }
+  }
+
+  /**
+   * Update user permissions for a department
+   */
+  // Protect this route for superadmin only
+  async updateUserPermissions(req: AuthenticatedRequest, res: Response) {
+    try {
+      const { userId, departmentId } = req.params;
+      const { permissions } = req.body;
+
+      // Validation
+      if (!permissions || !Array.isArray(permissions)) {
+        return res.status(400).json({
+          success: false,
+          error: 'Permissions array is required'
+        });
+      }
+
+      // Check if user department assignment exists
+      const userDepartment = await prisma.userDepartment.findUnique({
+        where: {
+          userId_departmentId: {
+            userId,
+            departmentId
+          }
+        }
+      });
+
+      if (!userDepartment) {
+        return res.status(404).json({
+          success: false,
+          error: 'User is not assigned to this department'
+        });
+      }
+
+      // Update permissions
+      const updatePromises = permissions.map(async (permissionUpdate: any) => {
+        const { departmentPermissionId, isGranted } = permissionUpdate;
+
+        return prisma.userPermission.upsert({
+          where: {
+            userDepartmentId_departmentPermissionId: {
+              userDepartmentId: userDepartment.id,
+              departmentPermissionId
+            }
+          },
+          update: {
+            isGranted,
+            grantedAt: isGranted ? new Date() : null
+          },
+          create: {
+            userDepartmentId: userDepartment.id,
+            departmentPermissionId,
+            isGranted,
+            grantedAt: isGranted ? new Date() : null
+          }
+        });
+      });
+
+      await Promise.all(updatePromises);
+
+      // Fetch updated permissions
+      const updatedUserDepartment = await prisma.userDepartment.findUnique({
+        where: { id: userDepartment.id },
+        include: {
+          department: true,
+          permissions: {
+            include: {
+              departmentPermission: true
+            }
+          }
+        }
+      });
+
+      res.json({
+        success: true,
+        data: updatedUserDepartment,
+        message: 'User permissions updated successfully'
+      });
+    } catch (error) {
+      console.error('Error updating user permissions:', error);
+      res.status(500).json({
+        success: false,
+        error: 'Failed to update user permissions'
+      });
+    }
+  }
+
+  /**
+   * Remove user from department
+   */
+  // Protect this route for superadmin only
+  async removeUserFromDepartment(req: AuthenticatedRequest, res: Response) {
+    try {
+      const { userId, departmentId } = req.params;
+
+      // Check if user department assignment exists
+      const userDepartment = await prisma.userDepartment.findUnique({
+        where: {
+          userId_departmentId: {
+            userId,
+            departmentId
+          }
+        }
+      });
+
+      if (!userDepartment) {
+        return res.status(404).json({
+          success: false,
+          error: 'User is not assigned to this department'
+        });
+      }
+
+      // Delete user department assignment (cascades to permissions)
+      await prisma.userDepartment.delete({
+        where: { id: userDepartment.id }
+      });
+
+      res.json({
+        success: true,
+        message: 'User removed from department successfully'
+      });
+    } catch (error) {
+      console.error('Error removing user from department:', error);
+      res.status(500).json({
+        success: false,
+        error: 'Failed to remove user from department'
+      });
+    }
+  }
+
+  /**
+   * Check if user has specific permission
+   */
+  // Protect this route for superadmin only
+  async checkUserPermission(req: AuthenticatedRequest, res: Response) {
+    try {
+      const { userId } = req.params;
+      const { permission, departmentId } = req.query;
+
+      if (!permission) {
+        return res.status(400).json({
+          success: false,
+          error: 'Permission parameter is required'
+        });
+      }
+
+      let hasPermission = false;
+
+      if (departmentId) {
+        // Check permission for specific department
+        const userPermission = await prisma.userPermission.findFirst({
+          where: {
+            userDepartment: {
+              userId,
+              departmentId: departmentId as string,
+              isActive: true
+            },
+            departmentPermission: {
+              permission: permission as any
+            },
+            isGranted: true
+          }
+        });
+
+        hasPermission = !!userPermission;
+      } else {
+        // Check if user has permission in any department
+        const userPermission = await prisma.userPermission.findFirst({
+          where: {
+            userDepartment: {
+              userId,
+              isActive: true
+            },
+            departmentPermission: {
+              permission: permission as any
+            },
+            isGranted: true
+          }
+        });
+
+        hasPermission = !!userPermission;
+      }
+
+      res.json({
+        success: true,
+        data: {
+          hasPermission,
+          permission,
+          departmentId
+        }
+      });
+    } catch (error) {
+      console.error('Error checking user permission:', error);
+      res.status(500).json({
+        success: false,
+        error: 'Failed to check user permission'
+      });
+    }
+  }
+
+  /**
+   * Update user departments and permissions
+   */
+  // Protect this route for superadmin only
+  async updateUserDepartments(req: AuthenticatedRequest, res: Response) {
+    try {
+      const { userId, departments, departmentPermissions } = req.body;
+
+      if (!userId) {
+        return res.status(400).json({
+          success: false,
+          error: 'User ID is required'
+        });
+      }
+
+      // Start a transaction
+      await prisma.$transaction(async (tx) => {
+        // Deactivate existing user departments
+        await tx.userDepartment.updateMany({
+          where: { userId },
+          data: { isActive: false }
+        });
+
+        // Remove existing user permissions through user departments
+        const existingUserDepartments = await tx.userDepartment.findMany({
+          where: { userId },
+          select: { id: true }
+        });
+        
+        if (existingUserDepartments.length > 0) {
+          await tx.userPermission.updateMany({
+            where: { 
+              userDepartmentId: { 
+                in: existingUserDepartments.map(ud => ud.id) 
+              } 
+            },
+            data: { isGranted: false }
+          });
+        }
+
+        // Add new department assignments and permissions
+        for (const departmentType of departments) {
+          // Find or create the department
+          let department = await tx.department.findFirst({
+            where: { type: departmentType }
+          });
+
+          if (!department) {
+            // Create the department if it doesn't exist
+            department = await tx.department.create({
+              data: {
+                name: departmentType.charAt(0).toUpperCase() + departmentType.slice(1).replace('_', ' '),
+                type: departmentType as any,
+                description: `${departmentType.replace('_', ' ')} department`
+              }
+            });
+          }
+
+          // Create user department assignment
+          const userDepartment = await tx.userDepartment.create({
+            data: {
+              userId,
+              departmentId: department.id,
+              isActive: true
+            }
+          });
+
+          // Assign permissions for this department
+          const permissions = departmentPermissions[departmentType] || [];
+          for (const permissionType of permissions) {
+            // Find or create department permission
+            let departmentPermission = await tx.departmentPermission.findFirst({
+              where: {
+                departmentId: department.id,
+                permission: permissionType as any
+              }
+            });
+
+            if (!departmentPermission) {
+              departmentPermission = await tx.departmentPermission.create({
+                data: {
+                  departmentId: department.id,
+                  permission: permissionType as any,
+                  isEnabled: true
+                }
+              });
+            }
+
+            // Create user permission
+            await tx.userPermission.create({
+              data: {
+                userDepartmentId: userDepartment.id,
+                departmentPermissionId: departmentPermission.id,
+                isGranted: true
+              }
+            });
+          }
+        }
+      });
+
+      res.json({
+        success: true,
+        message: 'User departments and permissions updated successfully'
+      });
+    } catch (error) {
+      console.error('Error updating user departments:', error);
+      res.status(500).json({
+        success: false,
+        error: 'Failed to update user departments'
+      });
+    }
+  }
+
+  /**
+   * Get all users with their department assignments and permissions
+   */
+  // Protect this route for superadmin only
+  async getAllUsersWithPermissions(req: AuthenticatedRequest, res: Response) {
+    try {
+      const users = await prisma.userLogin.findMany({
+        include: {
+          employeeDetails: {
+            select: {
+              firstName: true,
+              lastName: true,
+              displayName: true,
+              empId: true,
+              department: true,
+              designation: true
+            }
+          },
+          userDepartments: {
+            where: { isActive: true },
+            include: {
+              department: true,
+              permissions: {
+                where: { isGranted: true },
+                include: {
+                  departmentPermission: true
+                }
+              }
+            }
+          }
+        },
+        orderBy: {
+          createdAt: 'desc'
+        }
+      });
+
+      res.json({
+        success: true,
+        data: users
+      });
+    } catch (error) {
+      console.error('Error fetching users with permissions:', error);
+      res.status(500).json({
+        success: false,
+        error: 'Failed to fetch users with permissions'
+      });
+    }
+  }
+}

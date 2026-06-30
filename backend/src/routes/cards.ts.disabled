@@ -1,0 +1,386 @@
+import express from 'express';
+import { PrismaClient } from '@prisma/client';
+import { authenticate, authorize } from '../middlewares/auth';
+import { auditLogger } from '../middlewares/auditLogger';
+import { UserRole } from '../types';
+
+const router = express.Router();
+const prisma = new PrismaClient();
+
+// Get current user's card (for students/employees)
+router.get('/my-card', authenticate, async (req, res) => {
+  try {
+    const userId = (req as any).user.id;
+    
+    // Get user's employee details
+    const userLogin = await prisma.userLogin.findUnique({
+      where: { id: userId },
+      include: {
+        employeeDetails: {
+          include: {
+            cards: {
+              where: { status: 'active' },
+              orderBy: { createdAt: 'desc' },
+              take: 1
+            }
+          }
+        }
+      }
+    });
+
+    if (!userLogin?.employeeDetails) {
+      return res.status(404).json({
+        success: false,
+        message: 'Employee details not found'
+      });
+    }
+
+    const card = userLogin.employeeDetails.cards[0];
+    
+    if (!card) {
+      return res.status(404).json({
+        success: false,
+        message: 'No active card found'
+      });
+    }
+
+    res.json({
+      success: true,
+      data: {
+        card,
+        employee: userLogin.employeeDetails,
+        user: {
+          role: userLogin.role,
+          email: userLogin.email,
+          phone: userLogin.phone
+        }
+      }
+    });
+  } catch (error) {
+    console.error('Error fetching user card:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Internal server error'
+    });
+  }
+});
+
+// Get specific card by ID (admin/superadmin only)
+router.get('/:id', authenticate, authorize(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.STAFF), async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const card = await prisma.card.findUnique({
+      where: { id },
+      include: {
+        employee: {
+          include: {
+            userLogin: {
+              select: {
+                email: true,
+                phone: true,
+                role: true,
+                uid: true
+              }
+            }
+          }
+        },
+        issuedBy: {
+          select: {
+            employeeDetails: {
+              select: {
+                firstName: true,
+                lastName: true
+              }
+            }
+          }
+        }
+      }
+    });
+
+    if (!card) {
+      return res.status(404).json({
+        success: false,
+        message: 'Card not found'
+      });
+    }
+
+    res.json({
+      success: true,
+      data: card
+    });
+  } catch (error) {
+    console.error('Error fetching card:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Internal server error'
+    });
+  }
+});
+
+// Get all cards (admin/superadmin only)
+router.get('/', authenticate, authorize(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.STAFF), async (req, res) => {
+  try {
+    const { page = 1, limit = 10, status, search } = req.query;
+    const skip = (Number(page) - 1) * Number(limit);
+
+    const where: any = {};
+    
+    if (status) {
+      where.status = status;
+    }
+
+    if (search) {
+      where.OR = [
+        { cardNumber: { contains: search as string, mode: 'insensitive' } },
+        { rfidTag: { contains: search as string, mode: 'insensitive' } },
+        { employee: {
+          OR: [
+            { firstName: { contains: search as string, mode: 'insensitive' } },
+            { lastName: { contains: search as string, mode: 'insensitive' } },
+            { empId: { contains: search as string, mode: 'insensitive' } }
+          ]
+        }}
+      ];
+    }
+
+    const [cards, totalCount] = await Promise.all([
+      prisma.card.findMany({
+        where,
+        include: {
+          employee: {
+            include: {
+              userLogin: {
+                select: {
+                  email: true,
+                  phone: true,
+                  role: true,
+                  uid: true
+                }
+              }
+            }
+          }
+        },
+        skip,
+        take: Number(limit),
+        orderBy: { createdAt: 'desc' }
+      }),
+      prisma.card.count({ where })
+    ]);
+
+    res.json({
+      success: true,
+      data: {
+        cards,
+        pagination: {
+          page: Number(page),
+          limit: Number(limit),
+          total: totalCount,
+          pages: Math.ceil(totalCount / Number(limit))
+        }
+      }
+    });
+  } catch (error) {
+    console.error('Error fetching cards:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Internal server error'
+    });
+  }
+});
+
+// Create new card (admin/superadmin only)
+router.post('/', authenticate, authorize(UserRole.SUPER_ADMIN, UserRole.ADMIN), auditLogger, async (req, res) => {
+  try {
+    const { employeeId, cardNumber, rfidTag, validity, design, photo } = req.body;
+    const issuedById = (req as any).user.id;
+
+    // Check if employee exists
+    const employee = await prisma.employeeDetails.findUnique({
+      where: { id: employeeId }
+    });
+
+    if (!employee) {
+      return res.status(404).json({
+        success: false,
+        message: 'Employee not found'
+      });
+    }
+
+    // Check if card number or RFID tag already exists
+    const existingCard = await prisma.card.findFirst({
+      where: {
+        OR: [
+          { cardNumber },
+          { rfidTag }
+        ]
+      }
+    });
+
+    if (existingCard) {
+      return res.status(400).json({
+        success: false,
+        message: 'Card number or RFID tag already exists'
+      });
+    }
+
+    const card = await prisma.card.create({
+      data: {
+        employeeId,
+        cardNumber,
+        rfidTag,
+        validity: validity ? new Date(validity) : null,
+        design: design || {},
+        photo,
+        issuedById,
+        issuedAt: new Date(),
+        status: 'active'
+      },
+      include: {
+        employee: {
+          include: {
+            userLogin: {
+              select: {
+                email: true,
+                phone: true,
+                role: true,
+                uid: true
+              }
+            }
+          }
+        }
+      }
+    });
+
+    res.status(201).json({
+      success: true,
+      message: 'Card created successfully',
+      data: card
+    });
+  } catch (error) {
+    console.error('Error creating card:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Internal server error'
+    });
+  }
+});
+
+// Update card (admin/superadmin only)
+router.put('/:id', authenticate, authorize(UserRole.SUPER_ADMIN, UserRole.ADMIN), auditLogger, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { cardNumber, rfidTag, validity, design, photo, status } = req.body;
+
+    // Check if card exists
+    const existingCard = await prisma.card.findUnique({
+      where: { id }
+    });
+
+    if (!existingCard) {
+      return res.status(404).json({
+        success: false,
+        message: 'Card not found'
+      });
+    }
+
+    // Check if new card number or RFID tag already exists (excluding current card)
+    if (cardNumber || rfidTag) {
+      const duplicateCard = await prisma.card.findFirst({
+        where: {
+          AND: [
+            { id: { not: id } },
+            {
+              OR: [
+                ...(cardNumber ? [{ cardNumber }] : []),
+                ...(rfidTag ? [{ rfidTag }] : [])
+              ]
+            }
+          ]
+        }
+      });
+
+      if (duplicateCard) {
+        return res.status(400).json({
+          success: false,
+          message: 'Card number or RFID tag already exists'
+        });
+      }
+    }
+
+    const updateData: any = {};
+    if (cardNumber) updateData.cardNumber = cardNumber;
+    if (rfidTag) updateData.rfidTag = rfidTag;
+    if (validity) updateData.validity = new Date(validity);
+    if (design) updateData.design = design;
+    if (photo) updateData.photo = photo;
+    if (status) updateData.status = status;
+
+    const card = await prisma.card.update({
+      where: { id },
+      data: updateData,
+      include: {
+        employee: {
+          include: {
+            userLogin: {
+              select: {
+                email: true,
+                phone: true,
+                role: true,
+                uid: true
+              }
+            }
+          }
+        }
+      }
+    });
+
+    res.json({
+      success: true,
+      message: 'Card updated successfully',
+      data: card
+    });
+  } catch (error) {
+    console.error('Error updating card:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Internal server error'
+    });
+  }
+});
+
+// Delete card (superadmin only)
+router.delete('/:id', authenticate, authorize(UserRole.SUPER_ADMIN), auditLogger, async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Check if card exists
+    const existingCard = await prisma.card.findUnique({
+      where: { id }
+    });
+
+    if (!existingCard) {
+      return res.status(404).json({
+        success: false,
+        message: 'Card not found'
+      });
+    }
+
+    await prisma.card.delete({
+      where: { id }
+    });
+
+    res.json({
+      success: true,
+      message: 'Card deleted successfully'
+    });
+  } catch (error) {
+    console.error('Error deleting card:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Internal server error'
+    });
+  }
+});
+
+export default router;

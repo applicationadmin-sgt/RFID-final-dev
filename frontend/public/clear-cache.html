@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Clear Cache - RFID System</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            color: #667eea;
+            margin-top: 0;
+        }
+        .step {
+            background: #f8f9fa;
+            padding: 20px;
+            margin: 15px 0;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+        .step h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        kbd {
+            background: #333;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-family: monospace;
+            font-weight: bold;
+        }
+        .warning {
+            background: #fff3cd;
+            border-left-color: #ffc107;
+            color: #856404;
+        }
+        .success {
+            background: #d4edda;
+            border-left-color: #28a745;
+            color: #155724;
+        }
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 20px;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #5568d3;
+        }
+        .info {
+            background: #cfe2ff;
+            border-left-color: #0d6efd;
+            color: #084298;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔧 Clear Browser Cache</h1>
+        
+        <div class="step warning">
+            <h3>⚠️ Important Notice</h3>
+            <p>If you're seeing connection errors or the app still tries to connect to <code>localhost:5000</code>, you need to clear your browser cache.</p>
+        </div>
+
+        <div class="step">
+            <h3>Method 1: Hard Refresh (Fastest)</h3>
+            <p><strong>Windows:</strong> Press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd></p>
+            <p><strong>Mac:</strong> Press <kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd></p>
+        </div>
+
+        <div class="step">
+            <h3>Method 2: Clear Cache (Most Effective)</h3>
+            <ol>
+                <li>Press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Delete</kbd> (Windows) or <kbd>Cmd</kbd> + <kbd>Shift</kbd> + <kbd>Delete</kbd> (Mac)</li>
+                <li>Select "Cached images and files"</li>
+                <li>Choose "Last hour" or "All time"</li>
+                <li>Click "Clear data"</li>
+            </ol>
+        </div>
+
+        <div class="step">
+            <h3>Method 3: Incognito/Private Mode (100% Works)</h3>
+            <p><strong>Chrome/Edge:</strong> Press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>N</kbd></p>
+            <p><strong>Firefox:</strong> Press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></p>
+            <p>Then open: <code id="appUrl">http://10.20.52.31:3000</code></p>
+        </div>
+
+        <div class="step info">
+            <h3>📱 Current Configuration</h3>
+            <p><strong>Your Device IP:</strong> <span id="clientIp">Detecting...</span></p>
+            <p><strong>Frontend URL:</strong> <code>http://10.20.52.31:3000</code></p>
+            <p><strong>Backend URL:</strong> <code>http://10.20.52.31:5000/api</code></p>
+        </div>
+
+        <button onclick="clearAndReload()">Clear Cache & Reload App</button>
+
+        <div class="step success" style="margin-top: 20px; display: none;" id="successMsg">
+            <h3>✅ Cache Cleared!</h3>
+            <p>Redirecting to the app...</p>
+        </div>
+    </div>
+
+    <script>
+        // Detect client IP
+        fetch('https://api.ipify.org?format=json')
+            .then(r => r.json())
+            .then(data => {
+                document.getElementById('clientIp').textContent = data.ip;
+            })
+            .catch(() => {
+                document.getElementById('clientIp').textContent = 'Unable to detect';
+            });
+
+        function clearAndReload() {
+            // Clear all localStorage
+            localStorage.clear();
+            sessionStorage.clear();
+            
+            // Unregister all service workers
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.getRegistrations().then(registrations => {
+                    registrations.forEach(reg => reg.unregister());
+                });
+            }
+            
+            // Clear cache storage
+            if ('caches' in window) {
+                caches.keys().then(names => {
+                    names.forEach(name => caches.delete(name));
+                });
+            }
+            
+            // Show success message
+            document.getElementById('successMsg').style.display = 'block';
+            
+            // Reload with cache busting
+            setTimeout(() => {
+                window.location.href = 'http://10.20.52.31:3000?nocache=' + Date.now();
+            }, 1500);
+        }
+    </script>
+</body>
+</html>

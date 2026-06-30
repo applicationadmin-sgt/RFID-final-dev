@@ -1,0 +1,1 @@
+UPDATE user_login SET password_hash = '$2a$10$1CdTSeC7do/K96RBMsgJM.7xO95Q/FboVZ.GujLc4N.xY.mcjqA/2' WHERE uid = '12345';

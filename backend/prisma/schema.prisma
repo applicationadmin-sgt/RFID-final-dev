@@ -1,0 +1,700 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [citext, uuid_ossp(map: "uuid-ossp", schema: "public")]
+}
+
+model UserLogin {
+  id                                                                                        String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  uid                                                                                       String                      @unique @db.VarChar(32)
+  email                                                                                     String?                     @unique @db.Citext
+  phone                                                                                     String?                     @unique @db.VarChar(20)
+  profileImageS3Key                                                                         String?                     @map("profile_image_s3_key")
+  profileImage                                                                              String?                     @map("profile_image") @db.VarChar(64)
+  passwordHash                                                                              String                      @map("password_hash")
+  role                                                                                      UserRoleEnum
+  status                                                                                    String                      @default("active") @db.VarChar(32)
+  lastLoginAt                                                                               DateTime?                   @map("last_login_at") @db.Timestamptz(6)
+  createdAt                                                                                 DateTime                    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                                                                                 DateTime                    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  auditLogs                                                                                 AuditLog[]
+  cardsIssued                                                                               Card[]                      @relation("IssuedBy")
+  cardsPrinted                                                                              Card[]                      @relation("CardPrintedBy")
+  changesHistory                                                                            ChangeHistory[]
+  headOfDepartments                                                                         Department[]                @relation("HeadOfDepartment")
+  detailUpdateRequestsApproved                                                              DetailUpdateRequest[]       @relation("DetailUpdateApprovedBy")
+  detailUpdateRequestsRejected                                                              DetailUpdateRequest[]       @relation("DetailUpdateRejectedBy")
+  detailUpdateRequestsMade                                                                  DetailUpdateRequest[]       @relation("DetailUpdateRequestedBy")
+  employeeDetails                                                                           EmployeeDetails?
+  headOfFaculties                                                                           FacultySchoolList[]         @relation("HeadOfFaculty")
+  hr_non_teaching_staff_details_hr_non_teaching_staff_details_created_byTouser_login        HrNonTeachingStaffDetails[] @relation("hr_non_teaching_staff_details_created_byTouser_login")
+  hr_non_teaching_staff_details_hr_non_teaching_staff_details_data_approved_byTouser_login  HrNonTeachingStaffDetails[] @relation("hr_non_teaching_staff_details_data_approved_byTouser_login")
+  hr_non_teaching_staff_details_hr_non_teaching_staff_details_photo_captured_byTouser_login HrNonTeachingStaffDetails[] @relation("hr_non_teaching_staff_details_photo_captured_byTouser_login")
+  hr_teaching_staff_details_hr_teaching_staff_details_created_byTouser_login                HrTeachingStaffDetails[]    @relation("hr_teaching_staff_details_created_byTouser_login")
+  hr_teaching_staff_details_hr_teaching_staff_details_data_approved_byTouser_login          HrTeachingStaffDetails[]    @relation("hr_teaching_staff_details_data_approved_byTouser_login")
+  hr_teaching_staff_details_hr_teaching_staff_details_photo_captured_byTouser_login         HrTeachingStaffDetails[]    @relation("hr_teaching_staff_details_photo_captured_byTouser_login")
+  parentLogin                                                                               ParentDetails?              @relation("ParentLogin")
+  programCoordinators                                                                       Program[]                   @relation("ProgramCoordinator")
+  reissueRequestsApproved                                                                   ReissueRequest[]            @relation("ApprovedBy")
+  reissueRequestsRejected                                                                   ReissueRequest[]            @relation("RejectedBy")
+  reissueRequestsMade                                                                       ReissueRequest[]            @relation("RequestedBy")
+  classTeachers                                                                             Section[]                   @relation("ClassTeacher")
+  studentsCreated                                                                           StudentDetails[]            @relation("StudentCreatedBy")
+  approvedStudents                                                                          StudentDetails[]            @relation("DataApprovedBy")
+  studentLogin                                                                              StudentDetails?             @relation("StudentLogin")
+  employeesCreated                                                                          EmployeeDetails[]           @relation("EmployeeCreatedBy")
+  assignedDepartmentPermissions                                                             UserDepartmentPermission[]  @relation("AssignedBy")
+  departmentPermissions                                                                     UserDepartmentPermission[]
+
+  @@map("user_login")
+}
+
+model EmployeeDetails {
+  id                        String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userLoginId               String?                     @unique @map("user_login_id") @db.Uuid
+  firstName                 String                      @map("first_name") @db.VarChar(128)
+  lastName                  String?                     @map("last_name") @db.VarChar(128)
+  displayName               String?                     @map("display_name") @db.VarChar(256)
+  photoS3Key                String?                     @map("photo_s3_key")
+  photo                     String?                     @db.VarChar(64)
+  empId                     String?                     @unique @map("emp_id") @db.VarChar(64)
+  designation               String?                     @db.VarChar(128)
+  joinDate                  DateTime?                   @map("join_date") @db.Date
+  address                   String?
+  bloodGroup                String?                     @map("blood_group") @db.VarChar(8)
+  isActive                  Boolean                     @default(true) @map("is_active")
+  createdBy                 String?                     @map("created_by") @db.Uuid
+  metadata                  Json                        @default("{}")
+  createdAt                 DateTime                    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                 DateTime                    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  departmentId              String?                     @map("department_id") @db.Uuid
+  admissionFacultyStaff     AdmissionFacultyStaff[]
+  admissionStaffDetails     AdmissionStaffDetails[]
+  admissionStaffRoles       AdmissionStaffRoles[]
+  cards                     Card[]
+  detailUpdateRequests      DetailUpdateRequest[]
+  createdByUser             UserLogin?                  @relation("EmployeeCreatedBy", fields: [createdBy], references: [id], onUpdate: NoAction)
+  department                Department?                 @relation("DepartmentEmployees", fields: [departmentId], references: [id])
+  userLogin                 UserLogin?                  @relation(fields: [userLoginId], references: [id])
+  hrNonTeachingStaffDetails HrNonTeachingStaffDetails[]
+  hrNonTeachingStaffRoles   HrNonTeachingStaffRoles[]
+  hrTeachingStaffDetails    HrTeachingStaffDetails[]
+  hrTeachingStaffRoles      HrTeachingStaffRoles[]
+  registrarFacultyStaff     RegistrarFacultyStaff[]
+  registrarStaffDetails     RegistrarStaffDetails[]
+  registrarStaffRoles       RegistrarStaffRoles[]
+  reissueRequests           ReissueRequest[]
+
+  @@map("employee_details")
+}
+
+model Card {
+  id                   String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employeeId           String?               @map("employee_id") @db.Uuid
+  photoS3Key           String?               @map("photo_s3_key")
+  photo                String?               @db.VarChar(64)
+  status               CardStatusEnum        @default(active)
+  issuedAt             DateTime?             @map("issued_at") @db.Timestamptz(6)
+  createdAt            DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  cardHolderType       String                @map("card_holder_type") @db.VarChar(32)
+  expiresAt            DateTime?             @map("expires_at") @db.Timestamptz(6)
+  isPrinted            Boolean               @default(false) @map("is_printed")
+  issuedById           String?               @map("issued_by") @db.Uuid
+  latestImageS3Key     String?               @map("latest_image_s3_key")
+  notes                String?
+  parentId             String?               @map("parent_id") @db.Uuid
+  rfidApproved         Boolean               @default(false) @map("rfid_approved")
+  rfidImage            String?               @map("rfid_image") @db.VarChar(64)
+  rfidIssueImages      String?               @map("rfid_issue_images") @db.VarChar(64)
+  rfidReissue          Boolean               @default(false) @map("rfid_reissue")
+  rfidReissueCount     Int                   @default(0) @map("rfid_reissue_count")
+  rfidUid              String?               @unique @map("rfid_uid") @db.VarChar(128)
+  rfidUpdatedetail     Boolean               @default(false) @map("rfid_updatedetail")
+  studentId            String?               @map("student_id") @db.Uuid
+  templateColorCode    String?               @map("template_color_code") @db.VarChar(32)
+  printedBy            String?               @map("printed_by") @db.Uuid
+  printedAt            DateTime?             @map("printed_at") @db.Timestamptz(6)
+  employee             EmployeeDetails?      @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  issuedBy             UserLogin?            @relation("IssuedBy", fields: [issuedById], references: [id])
+  parent               ParentDetails?        @relation("ParentCards", fields: [parentId], references: [id], onDelete: Cascade)
+  printedByUser        UserLogin?            @relation("CardPrintedBy", fields: [printedBy], references: [id], onUpdate: NoAction)
+  student              StudentDetails?       @relation("StudentCards", fields: [studentId], references: [id], onDelete: Cascade)
+  detailUpdateRequests DetailUpdateRequest[]
+  reissueRequests      ReissueRequest[]
+
+  @@index([issuedById], map: "idx_card_issued_by")
+  @@index([printedBy], map: "idx_card_printed_by")
+  @@map("card")
+}
+
+model ReissueRequest {
+  id              String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employeeId      String?          @map("employee_id") @db.Uuid
+  approvedAt      DateTime?        @map("approved_at") @db.Timestamptz(6)
+  createdAt       DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  approvedById    String?          @map("approved_by") @db.Uuid
+  cardHolderType  String           @map("card_holder_type") @db.VarChar(32)
+  isPaid          Boolean          @default(false) @map("is_paid")
+  oldCardId       String?          @map("old_card_id") @db.Uuid
+  parentId        String?          @map("parent_id") @db.Uuid
+  paymentAmount   Decimal?         @map("payment_amount") @db.Decimal(10, 2)
+  paymentStatus   String           @default("pending") @map("payment_status") @db.VarChar(32)
+  processedAt     DateTime?        @map("processed_at") @db.Timestamptz(6)
+  proofFileName   String?          @map("proof_file_name") @db.VarChar(256)
+  proofS3Key      String?          @map("proof_s3_key")
+  reasonCode      String?          @map("reason_code") @db.VarChar(64)
+  rejectedAt      DateTime?        @map("rejected_at") @db.Timestamptz(6)
+  rejectedById    String?          @map("rejected_by") @db.Uuid
+  rejectionReason String?          @map("rejection_reason")
+  requestedById   String?          @map("requested_by") @db.Uuid
+  studentId       String?          @map("student_id") @db.Uuid
+  reason          String?
+  status          String           @default("pending") @db.VarChar(32)
+  approvedBy      UserLogin?       @relation("ApprovedBy", fields: [approvedById], references: [id])
+  employee        EmployeeDetails? @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  oldCard         Card?            @relation(fields: [oldCardId], references: [id])
+  parent          ParentDetails?   @relation("ParentReissueRequests", fields: [parentId], references: [id], onDelete: Cascade)
+  rejectedBy      UserLogin?       @relation("RejectedBy", fields: [rejectedById], references: [id])
+  requestedBy     UserLogin?       @relation("RequestedBy", fields: [requestedById], references: [id])
+  student         StudentDetails?  @relation("StudentReissueRequests", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@map("reissue_request")
+}
+
+model DetailUpdateRequest {
+  id               String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  cardHolderType   String           @map("card_holder_type") @db.VarChar(32)
+  employeeId       String?          @map("employee_id") @db.Uuid
+  studentId        String?          @map("student_id") @db.Uuid
+  parentId         String?          @map("parent_id") @db.Uuid
+  cardId           String?          @map("card_id") @db.Uuid
+  updateType       String           @map("update_type") @db.VarChar(64)
+  oldData          Json             @default("{}") @map("old_data")
+  newData          Json             @default("{}") @map("new_data")
+  newPhotoS3Key    String?          @map("new_photo_s3_key")
+  newPhotoFileName String?          @map("new_photo_file_name") @db.VarChar(256)
+  requiresApproval Boolean          @default(true) @map("requires_approval")
+  status           String           @default("pending") @db.VarChar(32)
+  requestedById    String?          @map("requested_by") @db.Uuid
+  approvedById     String?          @map("approved_by") @db.Uuid
+  rejectedById     String?          @map("rejected_by") @db.Uuid
+  approvedAt       DateTime?        @map("approved_at") @db.Timestamptz(6)
+  rejectedAt       DateTime?        @map("rejected_at") @db.Timestamptz(6)
+  rejectionReason  String?          @map("rejection_reason")
+  processedAt      DateTime?        @map("processed_at") @db.Timestamptz(6)
+  createdAt        DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  approvedBy       UserLogin?       @relation("DetailUpdateApprovedBy", fields: [approvedById], references: [id])
+  card             Card?            @relation(fields: [cardId], references: [id])
+  employee         EmployeeDetails? @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  parent           ParentDetails?   @relation("ParentDetailUpdates", fields: [parentId], references: [id], onDelete: Cascade)
+  rejectedBy       UserLogin?       @relation("DetailUpdateRejectedBy", fields: [rejectedById], references: [id])
+  requestedBy      UserLogin?       @relation("DetailUpdateRequestedBy", fields: [requestedById], references: [id])
+  student          StudentDetails?  @relation("StudentDetailUpdates", fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@map("detail_update_request")
+}
+
+model AuditLog {
+  id              String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actorId         String?    @map("actor_id") @db.Uuid
+  action          String     @db.VarChar(256)
+  eventName       String?    @map("event_name") @db.VarChar(128)
+  entityType      String?    @map("entity_type") @db.VarChar(64)
+  entityId        String?    @map("entity_id") @db.VarChar(128)
+  targetTable     String?    @map("target_table") @db.VarChar(128)
+  targetId        String?    @map("target_id") @db.Uuid
+  actorRole       String?    @map("actor_role") @db.VarChar(64)
+  actorDepartment String?    @map("actor_department") @db.VarChar(128)
+  beforeState     Json       @default("{}") @map("before_state")
+  afterState      Json       @default("{}") @map("after_state")
+  details         Json       @default("{}")
+  ipAddress       String?    @map("ip_address") @db.Inet
+  userAgent       String?    @map("user_agent")
+  requestId       String?    @map("request_id") @db.VarChar(64)
+  serviceName     String?    @default("card-management-api") @map("service_name") @db.VarChar(64)
+  outcome         String     @default("success") @db.VarChar(16)
+  errorMessage    String?    @map("error_message")
+  metadata        Json       @default("{}")
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  actor           UserLogin? @relation(fields: [actorId], references: [id])
+
+  @@index([eventName], map: "idx_audit_log_event_name")
+  @@index([entityType], map: "idx_audit_log_entity_type")
+  @@index([entityId], map: "idx_audit_log_entity_id")
+  @@index([actorId], map: "idx_audit_log_actor_id")
+  @@index([createdAt], map: "idx_audit_log_created_at")
+  @@index([outcome], map: "idx_audit_log_outcome")
+  @@index([requestId], map: "idx_audit_log_request_id")
+  @@map("audit_log")
+}
+
+model ChangeHistory {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tableId     String    @map("table_id") @db.Uuid
+  tableName   String    @map("table_name") @db.VarChar(128)
+  columnName  String    @map("column_name") @db.VarChar(128)
+  oldValue    String?   @map("old_value")
+  newValue    String?   @map("new_value")
+  changedById String    @map("changed_by_id") @db.Uuid
+  changeType  String    @map("change_type") @db.VarChar(32)
+  changedAt   DateTime  @default(now()) @map("changed_at") @db.Timestamptz(6)
+  changedBy   UserLogin @relation(fields: [changedById], references: [id])
+
+  @@map("changes_history")
+}
+
+model AdmissionStaffRoles {
+  id                 String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employeeId         String          @map("employee_id") @db.Uuid
+  title              String          @db.VarChar(256)
+  canViewAll         Boolean         @default(false) @map("can_view_all")
+  canModifyAll       Boolean         @default(false) @map("can_modify_all")
+  specialPermissions Json            @default("{}") @map("special_permissions")
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  employee           EmployeeDetails @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("admission_staff_roles")
+}
+
+model AdmissionStaffDetails {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employeeId     String          @map("employee_id") @db.Uuid
+  workLocation   String?         @map("work_location") @db.VarChar(256)
+  supervisor     String?         @db.VarChar(256)
+  responsibleFor String?         @map("responsible_for") @db.VarChar(256)
+  admissionCycle String?         @map("admission_cycle") @db.VarChar(64)
+  metadata       Json            @default("{}")
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  employee       EmployeeDetails @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("admission_staff_details")
+}
+
+model AdmissionFacultyStaff {
+  id               String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employeeId       String          @map("employee_id") @db.Uuid
+  facultyType      String?         @map("faculty_type") @db.VarChar(128)
+  qualification    String?         @db.VarChar(256)
+  experience       String?         @db.VarChar(256)
+  specialization   String?         @db.VarChar(256)
+  responsibilities String?         @db.VarChar(512)
+  metadata         Json            @default("{}")
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  employee         EmployeeDetails @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("admission_faculty_staff")
+}
+
+model RegistrarStaffRoles {
+  id                 String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employeeId         String          @map("employee_id") @db.Uuid
+  title              String          @db.VarChar(256)
+  canViewAll         Boolean         @default(false) @map("can_view_all")
+  canModifyAll       Boolean         @default(false) @map("can_modify_all")
+  specialPermissions Json            @default("{}") @map("special_permissions")
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  employee           EmployeeDetails @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("registrar_staff_roles")
+}
+
+model RegistrarStaffDetails {
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employeeId     String          @map("employee_id") @db.Uuid
+  workLocation   String?         @map("work_location") @db.VarChar(256)
+  supervisor     String?         @db.VarChar(256)
+  responsibleFor String?         @map("responsible_for") @db.VarChar(256)
+  accessLevel    String?         @map("access_level") @db.VarChar(64)
+  metadata       Json            @default("{}")
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  employee       EmployeeDetails @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("registrar_staff_details")
+}
+
+model RegistrarFacultyStaff {
+  id               String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employeeId       String          @map("employee_id") @db.Uuid
+  facultyType      String?         @map("faculty_type") @db.VarChar(128)
+  qualification    String?         @db.VarChar(256)
+  experience       String?         @db.VarChar(256)
+  specialization   String?         @db.VarChar(256)
+  responsibilities String?         @db.VarChar(512)
+  metadata         Json            @default("{}")
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  employee         EmployeeDetails @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("registrar_faculty_staff")
+}
+
+model HrTeachingStaffRoles {
+  id                 String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employeeId         String          @map("employee_id") @db.Uuid
+  title              String          @db.VarChar(256)
+  canViewAll         Boolean         @default(false) @map("can_view_all")
+  canModifyAll       Boolean         @default(false) @map("can_modify_all")
+  specialPermissions Json            @default("{}") @map("special_permissions")
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  employee           EmployeeDetails @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("hr_teaching_staff_roles")
+}
+
+model HrNonTeachingStaffRoles {
+  id                 String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employeeId         String          @map("employee_id") @db.Uuid
+  title              String          @db.VarChar(256)
+  canViewAll         Boolean         @default(false) @map("can_view_all")
+  canModifyAll       Boolean         @default(false) @map("can_modify_all")
+  specialPermissions Json            @default("{}") @map("special_permissions")
+  createdAt          DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  employee           EmployeeDetails @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("hr_non_teaching_staff_roles")
+}
+
+model HrTeachingStaffDetails {
+  id                                                                 String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employeeId                                                         String          @map("employee_id") @db.Uuid
+  qualification                                                      String?         @db.VarChar(256)
+  experience                                                         String?         @db.VarChar(256)
+  specialization                                                     String?         @db.VarChar(256)
+  currentPosting                                                     String?         @map("current_posting") @db.VarChar(256)
+  salaryGrade                                                        String?         @map("salary_grade") @db.VarChar(64)
+  metadata                                                           Json            @default("{}")
+  createdAt                                                          DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                                                          DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  created_by                                                         String?         @db.Uuid
+  data_approved_by                                                   String?         @db.Uuid
+  data_approved_at                                                   DateTime?       @db.Timestamptz(6)
+  photo_captured_by                                                  String?         @db.Uuid
+  photo_captured_at                                                  DateTime?       @db.Timestamptz(6)
+  user_login_hr_teaching_staff_details_created_byTouser_login        UserLogin?      @relation("hr_teaching_staff_details_created_byTouser_login", fields: [created_by], references: [id], onUpdate: NoAction)
+  user_login_hr_teaching_staff_details_data_approved_byTouser_login  UserLogin?      @relation("hr_teaching_staff_details_data_approved_byTouser_login", fields: [data_approved_by], references: [id], onUpdate: NoAction)
+  employee                                                           EmployeeDetails @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  user_login_hr_teaching_staff_details_photo_captured_byTouser_login UserLogin?      @relation("hr_teaching_staff_details_photo_captured_byTouser_login", fields: [photo_captured_by], references: [id], onUpdate: NoAction)
+
+  @@index([created_by], map: "idx_hr_teaching_created_by")
+  @@index([data_approved_by], map: "idx_hr_teaching_data_approved_by")
+  @@index([photo_captured_by], map: "idx_hr_teaching_photo_captured_by")
+  @@map("hr_teaching_staff_details")
+}
+
+model HrNonTeachingStaffDetails {
+  id                                                                     String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  employeeId                                                             String          @map("employee_id") @db.Uuid
+  qualification                                                          String?         @db.VarChar(256)
+  experience                                                             String?         @db.VarChar(256)
+  skillSet                                                               String?         @map("skill_set") @db.VarChar(256)
+  currentPosting                                                         String?         @map("current_posting") @db.VarChar(256)
+  salaryGrade                                                            String?         @map("salary_grade") @db.VarChar(64)
+  metadata                                                               Json            @default("{}")
+  createdAt                                                              DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                                                              DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  created_by                                                             String?         @db.Uuid
+  data_approved_by                                                       String?         @db.Uuid
+  data_approved_at                                                       DateTime?       @db.Timestamptz(6)
+  photo_captured_by                                                      String?         @db.Uuid
+  photo_captured_at                                                      DateTime?       @db.Timestamptz(6)
+  user_login_hr_non_teaching_staff_details_created_byTouser_login        UserLogin?      @relation("hr_non_teaching_staff_details_created_byTouser_login", fields: [created_by], references: [id], onUpdate: NoAction)
+  user_login_hr_non_teaching_staff_details_data_approved_byTouser_login  UserLogin?      @relation("hr_non_teaching_staff_details_data_approved_byTouser_login", fields: [data_approved_by], references: [id], onUpdate: NoAction)
+  employee                                                               EmployeeDetails @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  user_login_hr_non_teaching_staff_details_photo_captured_byTouser_login UserLogin?      @relation("hr_non_teaching_staff_details_photo_captured_byTouser_login", fields: [photo_captured_by], references: [id], onUpdate: NoAction)
+
+  @@index([created_by], map: "idx_hr_non_teaching_created_by")
+  @@index([data_approved_by], map: "idx_hr_non_teaching_data_approved_by")
+  @@index([photo_captured_by], map: "idx_hr_non_teaching_photo_captured_by")
+  @@map("hr_non_teaching_staff_details")
+}
+
+model UserDepartmentPermission {
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId         String         @map("user_id") @db.Uuid
+  department     DepartmentEnum
+  permissions    Json           @default("{}")
+  isActive       Boolean        @default(true) @map("is_active")
+  assignedBy     String?        @map("assigned_by") @db.Uuid
+  assignedAt     DateTime       @default(now()) @map("assigned_at") @db.Timestamptz(6)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  assignedByUser UserLogin?     @relation("AssignedBy", fields: [assignedBy], references: [id])
+  user           UserLogin      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, department])
+  @@map("user_department_permission")
+}
+
+model FacultySchoolList {
+  id              String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  facultyCode     String          @unique @map("faculty_code") @db.VarChar(32)
+  facultyName     String          @map("faculty_name") @db.VarChar(256)
+  facultyType     FacultyTypeEnum @map("faculty_type")
+  shortName       String?         @map("short_name") @db.VarChar(64)
+  description     String?
+  establishedYear Int?            @map("established_year")
+  headOfFacultyId String?         @map("head_of_faculty") @db.Uuid
+  contactEmail    String?         @map("contact_email") @db.Citext
+  contactPhone    String?         @map("contact_phone") @db.VarChar(20)
+  officeLocation  String?         @map("office_location")
+  websiteUrl      String?         @map("website_url")
+  isActive        Boolean         @default(true) @map("is_active")
+  metadata        Json            @default("{}")
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  departments     Department[]
+  headOfFaculty   UserLogin?      @relation("HeadOfFaculty", fields: [headOfFacultyId], references: [id])
+
+  @@map("faculty_school_list")
+}
+
+model Department {
+  id                 String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  description        String?
+  isActive           Boolean           @default(true) @map("is_active")
+  createdAt          DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  budgetAllocation   Decimal?          @map("budget_allocation") @db.Decimal(15, 2)
+  contactEmail       String?           @map("contact_email") @db.Citext
+  contactPhone       String?           @map("contact_phone") @db.VarChar(20)
+  departmentCode     String            @unique @map("department_code") @db.VarChar(32)
+  departmentName     String            @map("department_name") @db.VarChar(256)
+  establishedYear    Int?              @map("established_year")
+  facultyId          String            @map("faculty_id") @db.Uuid
+  headOfDepartmentId String?           @map("head_of_department") @db.Uuid
+  metadata           Json              @default("{}")
+  officeLocation     String?           @map("office_location")
+  shortName          String?           @map("short_name") @db.VarChar(64)
+  faculty            FacultySchoolList @relation(fields: [facultyId], references: [id], onDelete: Cascade)
+  headOfDepartment   UserLogin?        @relation("HeadOfDepartment", fields: [headOfDepartmentId], references: [id])
+  employees          EmployeeDetails[] @relation("DepartmentEmployees")
+  programs           Program[]
+
+  @@map("department")
+}
+
+model Program {
+  id                   String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  departmentId         String           @map("department_id") @db.Uuid
+  programCode          String           @unique @map("program_code") @db.VarChar(32)
+  programName          String           @map("program_name") @db.VarChar(256)
+  programType          ProgramTypeEnum  @map("program_type")
+  shortName            String?          @map("short_name") @db.VarChar(64)
+  description          String?
+  durationYears        Int              @default(4) @map("duration_years")
+  durationSemesters    Int              @default(8) @map("duration_semesters")
+  totalCredits         Int?             @map("total_credits")
+  admissionCapacity    Int              @default(0) @map("admission_capacity")
+  currentEnrollment    Int              @default(0) @map("current_enrollment")
+  programCoordinatorId String?          @map("program_coordinator") @db.Uuid
+  accreditationBody    String?          @map("accreditation_body") @db.VarChar(128)
+  accreditationStatus  String?          @map("accreditation_status") @db.VarChar(64)
+  isActive             Boolean          @default(true) @map("is_active")
+  metadata             Json             @default("{}")
+  createdAt            DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  department           Department       @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  programCoordinator   UserLogin?       @relation("ProgramCoordinator", fields: [programCoordinatorId], references: [id])
+  sections             Section[]
+  students             StudentDetails[]
+
+  @@map("program")
+}
+
+model Section {
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  programId       String            @map("program_id") @db.Uuid
+  sectionCode     String            @map("section_code") @db.VarChar(32)
+  sectionName     String            @map("section_name") @db.VarChar(128)
+  academicYear    String            @map("academic_year") @db.VarChar(16)
+  semester        Int
+  batchYear       Int               @map("batch_year")
+  capacity        Int               @default(60)
+  currentStrength Int               @default(0) @map("current_strength")
+  classTeacherId  String?           @map("class_teacher") @db.Uuid
+  roomNumber      String?           @map("room_number") @db.VarChar(64)
+  timetableSlot   String?           @map("timetable_slot") @db.VarChar(32)
+  status          SectionStatusEnum @default(active)
+  metadata        Json              @default("{}")
+  createdAt       DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  classTeacher    UserLogin?        @relation("ClassTeacher", fields: [classTeacherId], references: [id])
+  program         Program           @relation(fields: [programId], references: [id], onDelete: Cascade)
+  students        StudentDetails[]
+
+  @@unique([programId, sectionCode, academicYear, semester])
+  @@map("section")
+}
+
+model StudentDetails {
+  id                   String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userLoginId          String?               @unique @map("user_login_id") @db.Uuid
+  studentId            String                @unique @map("student_id") @db.VarChar(64)
+  firstName            String                @map("first_name") @db.VarChar(128)
+  lastName             String?               @map("last_name") @db.VarChar(128)
+  displayName          String?               @map("display_name") @db.VarChar(256)
+  registrationNo       String?               @unique @map("registration_no") @db.VarChar(64)
+  middleName           String?               @map("middle_name") @db.VarChar(128)
+  email                String?               @unique @db.VarChar(256)
+  phone                String?               @unique @db.VarChar(15)
+  photoS3Key           String?               @map("photo_s3_key")
+  photo                String?               @db.VarChar(64)
+  sectionId            String                @map("section_id") @db.Uuid
+  programId            String?               @map("program_id") @db.Uuid
+  rollNumber           String?               @map("roll_number") @db.VarChar(32)
+  admissionDate        DateTime?             @map("admission_date") @db.Date
+  graduationDate       DateTime?             @map("graduation_date") @db.Date
+  batchStartDate       String?               @map("batch_start_date") @db.VarChar(16)
+  expiryDate           String?               @map("expiry_date") @db.VarChar(16)
+  currentSemester      Int                   @default(1) @map("current_semester")
+  cgpa                 Decimal?              @db.Decimal(4, 2)
+  attendancePercentage Decimal?              @map("attendance_percentage") @db.Decimal(5, 2)
+  parentContact        String?               @map("parent_contact") @db.VarChar(20)
+  emergencyContact     String?               @map("emergency_contact") @db.VarChar(20)
+  address              String?
+  dateOfBirth          DateTime?             @map("date_of_birth") @db.Date
+  gender               String?               @db.VarChar(16)
+  bloodGroup           String?               @map("blood_group") @db.VarChar(8)
+  dataEntryStatus      String                @default("pending") @map("data_entry_status") @db.VarChar(32)
+  dataApprovedById     String?               @map("data_approved_by") @db.Uuid
+  dataApprovedAt       DateTime?             @map("data_approved_at") @db.Timestamptz(6)
+  approvalComments     String?               @map("approval_comments")
+  photoCaptureAllowed  Boolean               @default(false) @map("photo_capture_allowed")
+  cardPrintAllowed     Boolean               @default(false) @map("card_print_allowed")
+  photoPath            String?               @map("photo_path") @db.VarChar(512)
+  photoCapturedAt      DateTime?             @map("photo_captured_at") @db.Timestamptz(6)
+  photoCapturedBy      String?               @map("photo_captured_by") @db.Uuid
+  isActive             Boolean               @default(true) @map("is_active")
+  metadata             Json                  @default("{}")
+  createdAt            DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  createdBy            String?               @map("created_by") @db.Uuid
+  cards                Card[]                @relation("StudentCards")
+  detailUpdateRequests DetailUpdateRequest[] @relation("StudentDetailUpdates")
+  parents              ParentDetails[]
+  reissueRequests      ReissueRequest[]      @relation("StudentReissueRequests")
+  createdByUser        UserLogin?            @relation("StudentCreatedBy", fields: [createdBy], references: [id], onUpdate: NoAction)
+  dataApprovedBy       UserLogin?            @relation("DataApprovedBy", fields: [dataApprovedById], references: [id])
+  program              Program?              @relation(fields: [programId], references: [id])
+  section              Section               @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  userLogin            UserLogin?            @relation("StudentLogin", fields: [userLoginId], references: [id])
+
+  @@index([createdBy], map: "idx_student_details_created_by")
+  @@index([dataApprovedById], map: "idx_student_details_data_approved_by")
+  @@index([photoCapturedBy], map: "idx_student_details_photo_captured_by")
+  @@map("student_details")
+}
+
+model ParentDetails {
+  id                   String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userLoginId          String?               @unique @map("user_login_id") @db.Uuid
+  studentId            String                @map("student_id") @db.Uuid
+  relationship         String                @db.VarChar(32)
+  firstName            String                @map("first_name") @db.VarChar(128)
+  lastName             String?               @map("last_name") @db.VarChar(128)
+  occupation           String?               @db.VarChar(128)
+  organization         String?               @db.VarChar(256)
+  phone                String?               @db.VarChar(20)
+  email                String?               @db.Citext
+  address              String?
+  isPrimaryContact     Boolean               @default(false) @map("is_primary_contact")
+  isActive             Boolean               @default(true) @map("is_active")
+  metadata             Json                  @default("{}")
+  createdAt            DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  cards                Card[]                @relation("ParentCards")
+  detailUpdateRequests DetailUpdateRequest[] @relation("ParentDetailUpdates")
+  student              StudentDetails        @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  userLogin            UserLogin?            @relation("ParentLogin", fields: [userLoginId], references: [id])
+  reissueRequests      ReissueRequest[]      @relation("ParentReissueRequests")
+
+  @@map("parent_details")
+}
+
+enum UserRoleEnum {
+  superadmin
+  admin
+  student
+  faculty
+  staff
+  parent
+
+  @@map("user_role_enum")
+}
+
+enum CardStatusEnum {
+  active
+  inactive
+
+  @@map("card_status_enum")
+}
+
+enum ReissueReasonEnum {
+  lost
+  damaged
+  stolen
+  defective
+  other
+
+  @@map("reissue_reason_enum")
+}
+
+enum ReissueRequestStatusEnum {
+  pending
+  approved
+  rejected
+  completed
+
+  @@map("reissue_request_status_enum")
+}
+
+enum FacultyTypeEnum {
+  medical
+  non_medical
+
+  @@map("faculty_type_enum")
+}
+
+enum ProgramTypeEnum {
+  ug
+  pg
+  phd
+  diploma
+  pg_diploma
+  integrated_phd
+  mphil
+
+  @@map("program_type_enum")
+}
+
+enum SectionStatusEnum {
+  active
+  inactive
+  archived
+
+  @@map("section_status_enum")
+}
+
+enum DepartmentEnum {
+  ADMISSION
+  REGISTRAR
+  HR_TEACHING
+  HR_NON_TEACHING
+
+  @@map("department_enum")
+}

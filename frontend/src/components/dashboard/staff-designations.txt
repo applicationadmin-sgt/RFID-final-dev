@@ -1,0 +1,278 @@
+AC Technician
+Academic Counsellor
+Academic Reseacher
+Accountant
+Additional General Manager
+Admin Assistant
+Admin Officer
+Administrator
+ANM
+Application Manager
+Applied Geopolitical Researcher
+Architect
+Area Manager
+Assistant
+Assistant - SEO
+Assistant Chief Warden
+Assistant Cook
+Assistant Coordinator
+Assistant Data Analyst
+Assistant Director
+Assistant Electrician
+Assistant General Manager
+Assistant Librarian
+Assistant Manager
+Assistant Manager (Administration)
+Assistant Manager (Data Management)
+Assistant Manager Facilities
+Assistant Nursing Superintendent
+Assistant Photographer
+Assistant Registrar
+Assistant Security Officer
+Assistant Store Keeper
+Assistant Supervisor
+Assistant System Administrator
+Assistant Technician
+Assistant Warden
+Assistant Web Developer
+Associate Director
+Attendant
+Audio & Video Engineer
+Audiologist - Gr. I
+Audiologist Grade-II
+Banquet Captain
+Billing Engineer
+Biomedical Engineer
+CAD Lab Instructor
+Cameraman
+Caretaker
+Carpenter
+Cashier
+Ceramic Technician
+Chairperson
+Chief Nursing Superintendent
+Civil Engineer
+Cleaner
+Clerk
+Club Incharge (Film Making)
+Club Incharge (Theatre)
+Club Master
+Club Master (Music)
+Computer Operator
+Conductor
+Content Writer
+Controller of Examination
+Cook
+Coordinator
+Counseling Psychologist
+Creative Director
+CT Technician
+Data Analyst
+Data Analyst Executive
+Data Entry Operator
+Demonstrator cum Lab Technician
+Dental Chair Mechanic
+Dental Technician
+Deputy Chief Security Officer
+Deputy COE
+Deputy Director - Operations & Programs
+Deputy Librarian
+Deputy Manager
+Deputy Nursing Superintendent
+Deputy Registrar
+DG Operator
+DG Supervisor
+Dietician
+Director
+Driver
+Drone Operator
+Ear Mould Technician
+Electrician
+Engineer
+Executive
+Executive (Information Technology)
+Executive Assistant
+Executive Director
+Executive Quality & Admin
+Fire and Safety Officer
+Fire Man
+Front Office Executive
+Frontend Developer
+Gaffer
+Gardener
+Gas Line Operator
+General Manager
+Geopoltical Research Analyst
+Graphic Designer
+Gunman
+Head
+Head Gardener
+Head Operations
+Head-IT
+Health Inspector
+Help Desk Executive
+Helper
+HR Executive
+HVAC Engineer
+Incharge
+Incubation Manager
+Interior Decorator
+IPD Executive
+JOINT C.E.O.
+Joint Registrar
+Junior Executive
+Kitchen boy
+Kitchen Supervisor
+Lab Assistant
+Lab Attendant
+Lab Instructor
+Lab Technician
+Law Officer
+Lead - Learning & Development
+Lecture Theater In-charge
+Liaison Officer
+Librarian
+Library Assistant
+Lift Operator
+Maintenance Engineer
+Manager
+Manager (Paid Marketing)
+Manager Liaison & Publicity
+Manager On Duty
+Mason
+Mason Helper
+Medical Officer
+Medical Record Officer
+Medical Social Worker
+Medical Transcriptionist
+MEP Engineer
+MIS Executive
+Motor Mechanic
+Multi Skilled Technician
+Naturopathy Therapist
+Network Engineer
+Nurse Practitioner (Critical Care)
+Nursing Assistant
+Nursing Educator
+Nursing Superintendent
+Office Assisant
+Office Assistant
+Office Boy
+Office Coordinator
+Office Executive
+Office Superintendent
+Online Editor
+OPD Executive
+OPD Staff
+Operation Manager
+Organizational Psychologist-P&C Analyst
+P.A. to Dean
+PA to Registrar
+Painter
+Panchkarma Technician
+Pantry Boy
+Peon
+Personal Assistant
+Pharmacist
+Photographer
+Physical Instructor
+Plaster Technician
+Plumber
+Plumber Helper
+Pro Chancellor
+Producer
+Production Executive
+Program Coordinator
+Program Officer
+Program Researcher
+Project Assistant
+Prosector
+Psychologist
+Public Relation Officer
+Public Relations Officer
+Radiographer
+Receptionist
+Regional Manager
+Registrar
+Research Assistant
+Research Associate
+Result Superintendent
+S.T.P Operator
+Section Officer
+Security Guard
+Senior Academic Counsellor
+Senior Analyst
+Senior Biomedical Engineer
+Senior Carpenter
+Senior Communications Design Specialist
+Senior Content Writer
+Senior Data & Policy Manager
+Senior Dietician
+Senior Electrician
+Senior Engineer
+Senior Executive
+Senior Executive - Billing
+Senior Gardener
+Senior Manager
+Senior Manager Accounts
+Senior Mason
+Senior Pharmacist
+Senior Photographer
+Senior Plumber
+Senior Radiographer
+Senior Research Communications Manager
+Senior Storekeeper
+Senior System Administrator
+Senior Technician
+Senior Video Editor
+Senior Warden
+Senior Welder
+Site Engineer
+Social Media Executive
+Soft Skill Trainer
+Speech Pathologist Grade-1
+Speech Therapist
+Sr. Academic Counsellor
+Sr. Manager
+Staff Nurse
+Steward (F&B)
+Store Assistant
+Store Executive
+Store Keeper
+Superintendent
+Superintendent (Admin)
+Supervisor
+Supervisor Operations
+Supervisor- Services
+System Administrator
+System Engineer
+Team Leader
+Technical Lead
+Technical Supervisor
+Technical Support Engg.
+Technician
+Technician (Blood Bank)
+Technician (Cardiology)
+Technician (CSSD)
+Technician (CT)
+Technician (Dialysis)
+Technician (Lab)
+Technician (Neuro)
+Technician (Optometrist)
+Technician (OT)
+Technician (X-Ray)
+Technician-Panchkarma
+Tele Counsellor
+Trainee
+Trainer
+Tutor
+Utility Helper
+Vice President Business Solution
+Video Editor
+Videographer
+Ward Aya
+Ward Boy
+Warden
+Web Developer
+Welder
+Wireman

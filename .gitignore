@@ -1,0 +1,54 @@
+# Dependencies
+node_modules/
+*/node_modules/
+
+
+# Build directories
+dist/
+build/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Environment variables
+backend/.env
+.env
+frontend/.env
+.env
+
+backend/uploads
+
+# Next.js build output
+.next/
+
+# Nuxt.js build / generate output
+.nuxt
+
+# Gatsby files
+.cache/
+
+# Storybook build outputs
+
+.storybook-out
+
+# Prisma
+
+
+
+# Jest
+coverage/
+
+# TypeScript
+*.tsbuildinfo

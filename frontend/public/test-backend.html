@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Backend URL Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .info-box {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 10px 0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .success { border-left: 4px solid #22c55e; }
+        .warning { border-left: 4px solid #f59e0b; }
+        .error { border-left: 4px solid #ef4444; }
+        h2 { margin-top: 0; }
+        code {
+            background: #f1f5f9;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+        }
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        button:hover {
+            background: #2563eb;
+        }
+        #result {
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔧 Backend Connection Test</h1>
+    
+    <div class="info-box success">
+        <h2>Current Location</h2>
+        <p><strong>Protocol:</strong> <code id="protocol"></code></p>
+        <p><strong>Hostname:</strong> <code id="hostname"></code></p>
+        <p><strong>Full URL:</strong> <code id="fullUrl"></code></p>
+    </div>
+
+    <div class="info-box warning">
+        <h2>Detected Backend URL</h2>
+        <p><strong>Backend API:</strong> <code id="backendUrl"></code></p>
+        <p><strong>Health Check:</strong> <code id="healthUrl"></code></p>
+    </div>
+
+    <button onclick="testBackend()">Test Backend Connection</button>
+
+    <div id="result"></div>
+
+    <script>
+        // Display current info
+        document.getElementById('protocol').textContent = window.location.protocol;
+        document.getElementById('hostname').textContent = window.location.hostname;
+        document.getElementById('fullUrl').textContent = window.location.href;
+
+        const backendUrl = `${window.location.protocol}//${window.location.hostname}:5000/api`;
+        const healthUrl = `${window.location.protocol}//${window.location.hostname}:5000/health`;
+        
+        document.getElementById('backendUrl').textContent = backendUrl;
+        document.getElementById('healthUrl').textContent = healthUrl;
+
+        async function testBackend() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '<div class="info-box"><p>Testing connection...</p></div>';
+
+            try {
+                const response = await fetch(healthUrl);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <div class="info-box success">
+                            <h2>✅ Backend Connected Successfully!</h2>
+                            <p><strong>Status:</strong> ${data.status}</p>
+                            <p><strong>Environment:</strong> ${data.environment}</p>
+                            <p><strong>Timestamp:</strong> ${data.timestamp}</p>
+                            <p style="color: #22c55e; font-weight: bold;">
+                                The backend is accessible from this device at ${healthUrl}
+                            </p>
+                        </div>
+                    `;
+                } else {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="info-box error">
+                        <h2>❌ Backend Connection Failed</h2>
+                        <p><strong>Error:</strong> ${error.message}</p>
+                        <p><strong>Tried URL:</strong> <code>${healthUrl}</code></p>
+                        <p style="color: #ef4444;">
+                            Possible issues:<br>
+                            1. Backend server is not running on port 5000<br>
+                            2. Firewall blocking the connection<br>
+                            3. Backend not bound to 0.0.0.0 (all interfaces)
+                        </p>
+                    </div>
+                `;
+            }
+        }
+
+        // Auto-test on load
+        window.addEventListener('load', testBackend);
+    </script>
+</body>
+</html>

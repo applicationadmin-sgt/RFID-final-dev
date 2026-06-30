@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <title>Final Network Test - RFID System</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 900px;
+            margin: 20px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-card {
+            background: white;
+            padding: 20px;
+            margin: 15px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 { color: #333; }
+        .status {
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 16px;
+        }
+        button:hover { background: #0056b3; }
+        code {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: monospace;
+        }
+        pre {
+            background: #272822;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔬 Network Connectivity Test</h1>
+    
+    <div class="test-card">
+        <h2>System Information</h2>
+        <p><strong>Current Page:</strong> <code id="currentUrl">Loading...</code></p>
+        <p><strong>Detected Backend:</strong> <code id="backendUrl">Calculating...</code></p>
+        <p><strong>Your Browser:</strong> <code id="userAgent"></code></p>
+    </div>
+
+    <div class="test-card">
+        <h2>Test 1: Backend Health Check</h2>
+        <button onclick="testBackendHealth()">Test Backend Connection</button>
+        <div id="healthResult"></div>
+    </div>
+
+    <div class="test-card">
+        <h2>Test 2: API Configuration Check</h2>
+        <button onclick="testApiConfig()">Check API Config Functions</button>
+        <div id="configResult"></div>
+    </div>
+
+    <div class="test-card">
+        <h2>Test 3: Login API Test</h2>
+        <button onclick="testLoginEndpoint()">Test Login Endpoint</button>
+        <div id="loginResult"></div>
+    </div>
+
+    <div class="test-card">
+        <h2>Actions</h2>
+        <button onclick="clearAllCache()">Clear All Cache</button>
+        <button onclick="window.location.href='http://' + window.location.hostname + ':3000'">Go to Main App</button>
+    </div>
+
+    <script>
+        // Display current info
+        document.getElementById('currentUrl').textContent = window.location.href;
+        document.getElementById('userAgent').textContent = navigator.userAgent;
+
+        const backendUrl = `${window.location.protocol}//${window.location.hostname}:5000`;
+        document.getElementById('backendUrl').textContent = backendUrl;
+
+        async function testBackendHealth() {
+            const resultDiv = document.getElementById('healthResult');
+            resultDiv.innerHTML = '<div class="status info">Testing...</div>';
+
+            try {
+                const response = await fetch(`${backendUrl}/health`);
+                const data = await response.json();
+                
+                resultDiv.innerHTML = `
+                    <div class="status success">
+                        ✅ Backend Connected Successfully!<br>
+                        Status: ${data.status}<br>
+                        Environment: ${data.environment}<br>
+                        Timestamp: ${data.timestamp}
+                    </div>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                `;
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="status error">
+                        ❌ Backend Connection Failed<br>
+                        Error: ${error.message}<br>
+                        URL Tried: ${backendUrl}/health
+                    </div>
+                `;
+            }
+        }
+
+        async function testApiConfig() {
+            const resultDiv = document.getElementById('configResult');
+            resultDiv.innerHTML = '<div class="status info">Checking...</div>';
+
+            const tests = {
+                'window.location.hostname': window.location.hostname,
+                'window.location.protocol': window.location.protocol,
+                'Calculated Backend URL': backendUrl,
+                'Full API URL': `${backendUrl}/api`,
+            };
+
+            let html = '<div class="status success">✅ Configuration OK</div><pre>';
+            for (const [key, value] of Object.entries(tests)) {
+                html += `${key}: ${value}\n`;
+            }
+            html += '</pre>';
+            
+            resultDiv.innerHTML = html;
+        }
+
+        async function testLoginEndpoint() {
+            const resultDiv = document.getElementById('loginResult');
+            resultDiv.innerHTML = '<div class="status info">Testing login endpoint...</div>';
+
+            try {
+                const response = await fetch(`${backendUrl}/api/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        login: 'test',
+                        password: 'test'
+                    })
+                });
+
+                if (response.status === 401 || response.status === 400) {
+                    resultDiv.innerHTML = `
+                        <div class="status success">
+                            ✅ Login Endpoint Reachable!<br>
+                            Status: ${response.status} (Expected - invalid credentials)<br>
+                            URL: ${backendUrl}/api/auth/login
+                        </div>
+                    `;
+                } else {
+                    const data = await response.json();
+                    resultDiv.innerHTML = `
+                        <div class="status success">
+                            ✅ Login Endpoint Working!<br>
+                            Status: ${response.status}
+                        </div>
+                        <pre>${JSON.stringify(data, null, 2)}</pre>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="status error">
+                        ❌ Login Endpoint Failed<br>
+                        Error: ${error.message}<br>
+                        URL: ${backendUrl}/api/auth/login
+                    </div>
+                `;
+            }
+        }
+
+        function clearAllCache() {
+            localStorage.clear();
+            sessionStorage.clear();
+            
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.getRegistrations().then(regs => {
+                    regs.forEach(reg => reg.unregister());
+                });
+            }
+            
+            if ('caches' in window) {
+                caches.keys().then(names => {
+                    names.forEach(name => caches.delete(name));
+                });
+            }
+            
+            alert('Cache cleared! Reloading...');
+            window.location.reload(true);
+        }
+
+        // Auto-run tests on load
+        window.onload = () => {
+            testBackendHealth();
+            testApiConfig();
+        };
+    </script>
+</body>
+</html>

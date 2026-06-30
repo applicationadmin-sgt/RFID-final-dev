@@ -1,0 +1,174 @@
+// Department-specific role tables based on actual database structure
+
+// Admission Staff
+model AdmissionStaffRoles {
+  id               String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  employeeId       String          @map("employee_id") @db.Uuid
+  title            String          @db.VarChar(256)
+  canViewAll       Boolean         @default(false) @map("can_view_all")
+  canModifyAll     Boolean         @default(false) @map("can_modify_all")
+  specialPermissions Json          @default("{}") @map("special_permissions")
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  employee         EmployeeDetails @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("admission_staff_roles")
+}
+
+model AdmissionStaffDetails {
+  id               String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  employeeId       String          @map("employee_id") @db.Uuid
+  workLocation     String?         @map("work_location") @db.VarChar(256)
+  supervisor       String?         @db.VarChar(256)
+  responsibleFor   String?         @map("responsible_for") @db.VarChar(256)
+  admissionCycle   String?         @map("admission_cycle") @db.VarChar(64)
+  metadata         Json            @default("{}")
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  employee         EmployeeDetails @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("admission_staff_details")
+}
+
+model AdmissionFacultyStaff {
+  id               String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  employeeId       String          @map("employee_id") @db.Uuid
+  facultyType      String?         @map("faculty_type") @db.VarChar(128)
+  qualification    String?         @db.VarChar(256)
+  experience       String?         @db.VarChar(256)
+  specialization   String?         @db.VarChar(256)
+  responsibilities String?         @db.VarChar(512)
+  metadata         Json            @default("{}")
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  employee         EmployeeDetails @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("admission_faculty_staff")
+}
+
+// Registrar Staff
+model RegistrarStaffRoles {
+  id               String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  employeeId       String          @map("employee_id") @db.Uuid
+  title            String          @db.VarChar(256)
+  canViewAll       Boolean         @default(false) @map("can_view_all")
+  canModifyAll     Boolean         @default(false) @map("can_modify_all")
+  specialPermissions Json          @default("{}") @map("special_permissions")
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  employee         EmployeeDetails @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("registrar_staff_roles")
+}
+
+model RegistrarStaffDetails {
+  id               String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  employeeId       String          @map("employee_id") @db.Uuid
+  workLocation     String?         @map("work_location") @db.VarChar(256)
+  supervisor       String?         @db.VarChar(256)
+  responsibleFor   String?         @map("responsible_for") @db.VarChar(256)
+  accessLevel      String?         @map("access_level") @db.VarChar(64)
+  metadata         Json            @default("{}")
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  employee         EmployeeDetails @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("registrar_staff_details")
+}
+
+model RegistrarFacultyStaff {
+  id               String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  employeeId       String          @map("employee_id") @db.Uuid
+  facultyType      String?         @map("faculty_type") @db.VarChar(128)
+  qualification    String?         @db.VarChar(256)
+  experience       String?         @db.VarChar(256)
+  specialization   String?         @db.VarChar(256)
+  responsibilities String?         @db.VarChar(512)
+  metadata         Json            @default("{}")
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  employee         EmployeeDetails @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("registrar_faculty_staff")
+}
+
+// HR Staff
+model HrTeachingStaffRoles {
+  id               String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  employeeId       String          @map("employee_id") @db.Uuid
+  title            String          @db.VarChar(256)
+  canViewAll       Boolean         @default(false) @map("can_view_all")
+  canModifyAll     Boolean         @default(false) @map("can_modify_all")
+  specialPermissions Json          @default("{}") @map("special_permissions")
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  employee         EmployeeDetails @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("hr_teaching_staff_roles")
+}
+
+model HrNonTeachingStaffRoles {
+  id               String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  employeeId       String          @map("employee_id") @db.Uuid
+  title            String          @db.VarChar(256)
+  canViewAll       Boolean         @default(false) @map("can_view_all")
+  canModifyAll     Boolean         @default(false) @map("can_modify_all")
+  specialPermissions Json          @default("{}") @map("special_permissions")
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  employee         EmployeeDetails @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("hr_non_teaching_staff_roles")
+}
+
+model HrTeachingStaffDetails {
+  id               String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  employeeId       String          @map("employee_id") @db.Uuid
+  qualification    String?         @db.VarChar(256)
+  experience       String?         @db.VarChar(256)
+  specialization   String?         @db.VarChar(256)
+  currentPosting   String?         @map("current_posting") @db.VarChar(256)
+  salaryGrade      String?         @map("salary_grade") @db.VarChar(64)
+  metadata         Json            @default("{}")
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  employee         EmployeeDetails @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("hr_teaching_staff_details")
+}
+
+model HrNonTeachingStaffDetails {
+  id               String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  employeeId       String          @map("employee_id") @db.Uuid
+  qualification    String?         @db.VarChar(256)
+  experience       String?         @db.VarChar(256)
+  skillSet         String?         @map("skill_set") @db.VarChar(256)
+  currentPosting   String?         @map("current_posting") @db.VarChar(256)
+  salaryGrade      String?         @map("salary_grade") @db.VarChar(64)
+  metadata         Json            @default("{}")
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  employee         EmployeeDetails @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("hr_non_teaching_staff_details")
+}
